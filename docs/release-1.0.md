@@ -3,6 +3,26 @@
 Stable release **1.0.0** uses the same version for the Python package, server and skill.
 The [changelog](../CHANGELOG.md) includes upgrade and recovery instructions.
 
+<a id="https-capture-acceptance"></a>
+## HTTPS capture acceptance for 1.0.2 — 2026-11-29
+
+An independent Claude Code user on Windows installed the capture client from GitHub commit
+`d96fed6`, signed in with a passkey, verified the existing workspace ID, and selected an
+existing project. The client reached a Cloud.ru server running 0.9.0 over HTTPS from outside
+the home network with a VPN enabled. SSH was unnecessary.
+
+| Prepared conversation | Inserted | Revised | Unchanged | Transfers remaining |
+| --- | ---: | ---: | ---: | ---: |
+| First run | 2,419 | 2 | 429 | 0 |
+| Second run, same package | 0 | 0 | 2,850 | 0 |
+
+Both receipts reported `complete=true`. The two revisions preserved the text and identity of
+previously hand-imported messages and added source metadata. The conversation stayed in its
+selected project. A 3,551-byte original downloaded with `read_file_bytes` matched the local
+bytes and SHA-256. The first receipt reported 1,559 S3 verifications and the second reused those
+checks. Independent byte verification covered one original. Native Claude Code token refresh
+and revocation remain outside this acceptance.
+
 ## Release decision — 2026-11-23
 
 The Cloud.ru Windows installation used `5f13ab0`. The installer and skill follow-up is `f9cf313` on

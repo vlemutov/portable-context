@@ -1,12 +1,12 @@
 # Connector coverage and setup
 
-## MCP client coverage for 1.0.1
+## MCP client coverage for 1.0.2
 
 | Client | Observed with Portable Context |
 | --- | --- |
 | Native Codex on Windows ARM64 | HTTPS sign-in, read/write and original-file read-back. Refresh after expiry, denial after revocation and reconnect passed with a disposable grant. |
 | Cursor Desktop on Ubuntu | Cloud.ru installation and registered callback, file import, unchanged repeat and wiki read-back. Timeweb file import and repeat also passed. Token refresh and revocation in Cursor await a separate run. |
-| Claude Code (beta) | Owner-reported HTTPS login, project reads and a two-message import with an unchanged repeat. Native token lifecycle and original-file read-back remain open. |
+| Claude Code (beta) | Owner-reported HTTPS login, project reads and a two-message import with an unchanged repeat. On Windows the CLI delivered 2,850 records over HTTPS, repeated the import without duplicates and a downloaded original matched its SHA-256. Native Claude Code token refresh and revocation remain unverified. [Acceptance](release-1.0.md#https-capture-acceptance) |
 | ChatGPT web plugin | Project and wiki reads in the existing Cloud.ru workspace. |
 | GigaAgent (web) | Owner reported OAuth sign-in and `memory_status`. Other reads and imports from its web UI await separate verification. [Setup](../skills/portable-context/references/connection.md#gigaagent) |
 | Cursor Cloud Agents | Separate hosted callback and MCP configuration. The Ubuntu Desktop acceptance applies to the editor. |

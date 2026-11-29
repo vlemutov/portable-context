@@ -3,8 +3,8 @@
 Перед новой выгрузкой прочитай [controls.md](controls.md): правила отбора, категории файлов,
 группы, журнал и обработка перенесённых сессий. Для первого запуска используй [onboarding.md](onboarding.md),
 для уже созданной памяти — [connection.md](connection.md). Проверяй возможности сервера через
-memory_status; используй согласованные версии сервера, клиента и скилла. Обновление сервера
-предшествует новым операциям клиента; настройки SSH/stdio сохраняются.
+memory_status; используй согласованные версии сервера, клиента и скилла. Для отправки готового пакета по HTTPS проверь `capture_protocol.versions` (включает 2),
+`capture_protocol.upload_enabled` и `capture_policy_v1`. Этот путь проверен на сервере 0.9.0.
 
 `prepare` и `send` принимают `--policy PATH`, `--include-path PATH` (повторяемый) и `--agent NAME`.
 Без `--policy` используется `PC_CAPTURE_POLICY` либо существующий `~/.portable-context/capture-policy.json`.
@@ -32,15 +32,49 @@ memory_status; используй согласованные версии сер
 python deploy/client_setup.py --directory PRIVATE_CLIENT --config PRIVATE_STATE/client-https.json
 ~~~
 
+**Выбор Python в Windows.** В PowerShell проверь `py -3 --version`. Если это Python 3.11 или новее,
+запусти установщик из корня checkout:
+
+~~~powershell
+py -3 deploy/client_setup.py --directory PRIVATE_CLIENT --config PRIVATE_STATE/client-https.json
+~~~
+
+Если команда `py` недоступна, проверь `python --version`. Если вместо версии открывается Microsoft Store
+или выводится версия ниже 3.11, укажи полный путь к установленному Python 3.11+.
+В PowerShell путь с пробелами запускается через `&`:
+
+~~~powershell
+$python = 'C:\Path To Python\python.exe'
+& $python --version
+& $python deploy/client_setup.py --directory PRIVATE_CLIENT --config PRIVATE_STATE/client-https.json
+~~~
+
+Если подходящего интерпретатора ещё нет, установи Python 3.11+ для Windows с python.org и проверь версию в новом PowerShell.
+Замени пример пути реальным. Для `connect` и `send` используй полный путь из поля `python`
+в выводе установщика. Он указывает на окружение с установленными зависимостями клиента.
+
 В браузере подтверди своим passkey права `openid offline_access memory:read memory:write`.
 Клиент использует публичный `portable-context-desktop`, PKCE и зарегистрированный адрес возврата
-`http://127.0.0.1:14881/callback`. Для дальнейших команд используй Python из вывода установщика.
+`http://127.0.0.1:14881/callback`.
 Если есть только адрес и паспорт памяти, запусти установку клиента без `--config`, затем:
 
 ~~~text
 PYTHON -m portable_context.client connect --url https://EXAMPLE/mcp --workspace-id WORKSPACE_ID --profile PRIVATE_CLIENT/profile.json
 PYTHON -m portable_context.client send --transport https --profile PRIVATE_CLIENT/profile.json --package PACKAGE
 ~~~
+
+**Отправка в существующий проект.** Найди проект через `list_projects` в подключённой памяти,
+сверь его название и подставь возвращённый `id` вместо `PROJECT_ID`. В PowerShell пример выглядит так:
+
+~~~powershell
+& 'PRIVATE_CLIENT\venv\Scripts\python.exe' -m portable_context.client send --transport https --profile 'PRIVATE_CLIENT\profile.json' --package 'PACKAGE' --project-id 'PROJECT_ID'
+~~~
+
+Этот выбор назначает проект всем диалогам пакета. Привязка хранится в каталоге на уровне диалога.
+Поле `memory_project` внутри архивной записи отражает сведения на момент подготовки пакета.
+Без `--project-id` явная привязка существующего диалога сохраняется. Для нового диалога
+используются сведения о проекте из пакета. Если их нет, диалог попадает в категорию нераспределённых.
+При докачке или проверке повторного импорта сохрани тот же `--project-id`.
 
 `PACKAGE` — каталог с готовым manifest.json. Для диалога его готовит `prepare`, для выбранных
 файлов проекта — `project-prepare`. Байты читает локальная программа. Достаточно передать агенту

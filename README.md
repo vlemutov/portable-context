@@ -14,7 +14,7 @@ For assistants on one computer, use a [shared local folder](skills/portable-cont
 
 > Help me set up Portable Context from https://github.com/vlemutov/portable-context. Help me choose where to keep my memory, save my first conversation and check that you can read it back.
 
-An assistant with terminal and file access can run the installer. A web chat can guide you through the steps. The [setup guide](START-HERE.md) covers both a first installation and connecting to a memory you already have. Use the installer and skill from the same release tag, `v1.0.1`.
+An assistant with terminal and file access can run the installer. A web chat can guide you through the steps. The [setup guide](START-HERE.md) covers both a first installation and connecting to a memory you already have. Use the installer and skill from the same release tag, `v1.0.2`.
 
 ## What works with 1.0
 
