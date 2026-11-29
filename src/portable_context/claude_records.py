@@ -3,13 +3,26 @@ import json
 from .core import canonical,digest
 
 DIAGNOSTIC={'api-request','api-request-blob','api-request-shape','atis-latch'}
-TELEMETRY={'cost-state','mode','tools-used'}
+TELEMETRY={'cost-state','mode','tools-used','data-flow-records','data-flow-incomplete'}
+STRUCTURAL={'file-history-delta','derived-from'}
 ATTACHMENTS={'deferred_tools_delta','agent_listing_delta','mcp_instructions_delta','skill_listing',
  'task_reminder','queued_command','compact_file_reference','file','total_tokens_reminder','edited_text_file',
  'environment','model','session_context','date','credential_org','remote_session_change','prompt_snapshot',
  'deferred_tools_record','auto_mode','silent_turn_reminder','pdf_reference','instructions','thinking_drop',
- 'read_truncation_notice'}
+ 'read_truncation_notice','hook_additional_context','command_permissions'}
 BULKY={'prompt_snapshot','deferred_tools_record'}
+
+
+def native_event_kind(typ):
+    if typ in DIAGNOSTIC:
+        return 'diagnostic'
+    if typ in TELEMETRY:
+        return 'session_metadata'
+    if typ in STRUCTURAL:
+        return 'structural_event'
+    if typ == 'attachment':
+        return 'attachment_context'
+    return None
 
 
 def strip_thinking(value):
@@ -37,12 +50,12 @@ def strip_thinking(value):
 
 def classify(item,diagnostics='stub',thinking='exclude'):
     typ=item.get('type'); a=item.get('attachment') or {}; subtype=a.get('type') if isinstance(a,dict) else None
-    known=typ in DIAGNOSTIC|TELEMETRY|{'file-history-delta'} or typ=='attachment' and subtype in ATTACHMENTS
-    if not known: return None
+    kind = native_event_kind(typ)
+    if kind is None or (typ == 'attachment' and subtype not in ATTACHMENTS): return None
     original_size=len(canonical(item).encode('utf-8'))
     clean,excluded=strip_thinking(item) if thinking=='exclude' else (item,0)
-    diag=typ in DIAGNOSTIC or subtype in BULKY
-    kind='diagnostic' if diag else 'session_metadata' if typ in TELEMETRY else 'structural_event' if typ=='file-history-delta' else 'attachment_context'
+    diag=kind=='diagnostic' or subtype in BULKY
+    if diag: kind='diagnostic'
     if subtype=='queued_command': kind='task_notification' if a.get('commandMode')=='task-notification' else 'queued_event_unknown_author'
     metadata={k:clean[k] for k in ('type','uuid','id','sessionId','timestamp','parentUuid','isSidechain','renderedRole',
               'renderedInHumanTurn','version','cwd') if k in clean}

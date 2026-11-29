@@ -5,32 +5,58 @@ import json
 import re
 import zipfile
 
+CREDENTIAL_NAMES = r'(?:password|passwd|secret_key|access_token|api_key|auth_secret)'
+CREDENTIAL_FIELD = re.compile(CREDENTIAL_NAMES, re.I)
+PLACEHOLDER = re.compile(r'(?:<(?:hidden|redacted|masked)>|\*{3,}|\.{3}|…|\[REDACTED:(?:credential|provider_key|bearer|private_key)\])', re.I)
+# Only a complete Markdown code span naming a credential file is a reference.
+# Slashes in an ordinary password or a URL do not make the assignment safe.
+FILE_REFERENCE = re.compile(
+    r'`(?:[A-Za-z]:)?[\\/]?(?:[\w.~-]+[\\/])+'
+    r'(?:[\w.-]*[-_.])?(?:password|passwd|secret[-_]key|api[-_]key|access[-_]token|id_rsa|id_ed25519)'
+    r'(?:\.(?:txt|key|pem))?`', re.I)
+
+
+def reference_or_mask(value):
+    return PLACEHOLDER.fullmatch(value) or FILE_REFERENCE.fullmatch(value)
+
+
 PATTERNS = [
     ('private_key', re.compile(r'-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|$)')),
     ('provider_key', re.compile(r'\b(?:sk-(?:ant-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[A-Z0-9]{16})\b')),
     ('bearer', re.compile(r'(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{24,}')),
-    ('credential', re.compile(r'''(?i)(?:["']?\b(?:password|passwd|secret_key|access_token|api_key|auth_secret)["']?\s*[:=]\s*["']?)([^\s"',;}]{8,})''')),
+    ('credential', re.compile(
+        r'''["']?\b''' + CREDENTIAL_NAMES + r'''["']?\s*[:=]\s*'''
+        r'''(?:"((?:\\.|[^"\\\r\n])*)"|'((?:\\.|[^'\\\r\n])*)'|["']?([^\s"',;}]{8,}))''', re.I)),
 ]
 
 
-def screen_text(text, redact=False):
+def screen_text(text, redact=False, *, lengths=None):
     counts = {}
     for kind, pattern in PATTERNS:
-        matches=[m for m in pattern.finditer(text) if '[REDACTED:' not in m.group(0)]
-        count = len(matches)
-        if count:
-            counts[kind] = count
-            if redact:
-                text = pattern.sub(lambda m:m.group(0) if '[REDACTED:' in m.group(0) else '[REDACTED:' + kind + ']', text)
+        def replace(match):
+            value = match.group()
+            if kind == 'credential':
+                value = next(group for group in match.groups() if group is not None)
+                if len(value) < 8 or reference_or_mask(value):
+                    return match.group()
+            counts[kind] = counts.get(kind, 0) + 1
+            if lengths is not None:
+                lengths.setdefault(kind, len(value))
+            return '[REDACTED:' + kind + ']' if redact else match.group()
+        if redact:
+            text = pattern.sub(replace, text)
+        else:
+            for match in pattern.finditer(text):
+                replace(match)
     return text, counts
 
 
-def screen_value(value, redact=False):
+def screen_value(value, redact=False, *, lengths=None):
     # Walk keys too: a credential in a metadata key must not survive a redaction.
     counts = {}
     def walk(v):
         if isinstance(v, str):
-            result, found = screen_text(v, redact)
+            result, found = screen_text(v, redact, lengths=lengths)
             for k, n in found.items():
                 counts[k] = counts.get(k, 0) + n
             return result
@@ -43,7 +69,7 @@ def screen_value(value, redact=False):
                 except ValueError:
                     counts['invalid_embedded_data']=counts.get('invalid_embedded_data',0)+1
                     return {'type':'omitted','reason':'invalid_embedded_data'} if redact else v
-                found,_=screen_bytes(decoded)
+                found,_=screen_bytes(decoded, lengths=lengths)
                 for k,n in found.items():
                     counts[k]=counts.get(k,0)+n
                 if found and redact:
@@ -51,7 +77,10 @@ def screen_value(value, redact=False):
             out = {}
             for k, val in v.items():
                 # Structured credentials may not be adjacent after recursion.
-                if re.fullmatch(r'(?i)(password|passwd|secret_key|access_token|api_key|auth_secret)', k) and isinstance(val, str) and len(val) >= 8 and not val.startswith('[REDACTED:'):
+                if (CREDENTIAL_FIELD.fullmatch(k) and isinstance(val, str) and len(val) >= 8
+                        and not reference_or_mask(val)):
+                    if lengths is not None:
+                        lengths.setdefault('credential', len(val))
                     counts['credential'] = counts.get('credential', 0) + 1
                     out[walk(k)] = '[REDACTED:credential]' if redact else val
                 else:
@@ -62,7 +91,7 @@ def screen_value(value, redact=False):
     return result, counts
 
 
-def screen_bytes(data):
+def screen_bytes(data, *, lengths=None):
     """Inspect text and bounded ZIP members (including Office XML). Opaque data is explicit."""
     findings = {}
     inspected = 0
@@ -73,9 +102,9 @@ def screen_bytes(data):
         except UnicodeDecodeError:
             return False
         inspected += 1
-        _, counts = screen_text(text)
+        _, counts = screen_text(text, lengths=lengths)
         try:
-            _, structured = screen_value(json.loads(text))
+            _, structured = screen_value(json.loads(text), lengths=lengths)
             for k,n in structured.items():
                 counts[k] = max(n, counts.get(k,0))
         except (ValueError, TypeError):

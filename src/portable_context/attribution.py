@@ -91,9 +91,10 @@ def attribution(record, store=None):
                 'attribution_basis':'claude-code.source_event',
                 'attribution_warning':'Historical event/context, not evidence of human authorship.'}
     # Old archives predate the 0.8 adapter taxonomy. Classify their native envelope in the view too.
-    from .claude_records import DIAGNOSTIC,TELEMETRY
-    if raw.get('type') in DIAGNOSTIC|TELEMETRY|{'attachment','file-history-delta'}:
-        return {**result,'effective_role':'system','content_kind':'diagnostic' if raw.get('type') in DIAGNOSTIC else 'attachment_context',
+    from .claude_records import native_event_kind
+    kind = native_event_kind(raw.get('type'))
+    if kind:
+        return {**result,'effective_role':'system','content_kind':kind,
                 'attribution_basis':'legacy_source_event_type','attribution_warning':'Source application event, not a human quotation.'}
     if raw.get('isCompactSummary') is True or record.get('isCompactSummary') is True:
         return {**result, 'effective_role': 'assistant', 'content_kind': 'generated_summary',
