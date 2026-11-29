@@ -19,6 +19,20 @@ from .privacy import screen_value, screen_bytes
 from .core import guarded_import
 
 
+def screening_error(part, record, findings, lengths):
+    # IDs and timestamps are source-controlled. Only print recognized locator formats.
+    identifier = str(record.get('message_id', ''))
+    if not re.fullmatch(r'(?:[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}|event-[0-9a-f]{64})', identifier):
+        identifier = 'sha256:' + digest(identifier)
+    timestamp = record.get('timestamp')
+    if not isinstance(timestamp, str) or not re.fullmatch(
+            r'\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d{1,9})?(?:Z|[+-]\d\d:\d\d)?', timestamp, re.ASCII):
+        timestamp = 'unknown'
+    details = ', '.join(f'{kind} (first match: {lengths[kind]} chars)' if kind in lengths else kind
+                        for kind in sorted(findings))
+    return ValueError(f'Secret screening blocked {part}; message_id={identifier}, time={timestamp}; {details}')
+
+
 def capture(records, destination, allowed_roots=(), memory_project=None, max_file_bytes=512 * 1024 * 1024,
             secret_policy='block', part_bytes=4 * 1024 * 1024, adapter_report=None, policy=None, include_paths=(), executor=None):
     from .policy import Policy,agent_workspace,runtime_exclusion
@@ -65,9 +79,10 @@ def capture(records, destination, allowed_roots=(), memory_project=None, max_fil
             for payload in original.get('payloads',[]):
                 if not permitted['document_bytes' if payload.get('kind')=='image' else 'tool_payloads']:
                     payload['value']=None
-            r, findings = screen_value(json.loads(canonical(original)), secret_policy=='redact')
+            lengths = {} if secret_policy=='block' else None
+            r, findings = screen_value(original, secret_policy=='redact', lengths=lengths)
             if findings and secret_policy=='block':
-                raise ValueError('Secret screening blocked record; categories: '+','.join(sorted(findings)))
+                raise screening_error('record', original, findings, lengths)
             if findings:
                 report['redacted_records'] += 1
                 r.setdefault('completeness',{})['redacted'] = True
@@ -108,10 +123,10 @@ def capture(records, destination, allowed_roots=(), memory_project=None, max_fil
                     name='image.'+{'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}.get(value['source'].get('media_type'),'bin')
                 if len(data)>min(max_file_bytes,512*1024*1024):
                     raise ValueError('Embedded payload exceeds capture size limit')
-                found,scan=screen_bytes(data)
+                found,scan=screen_bytes(data, lengths=lengths)
                 if found:
                     if secret_policy=='block':
-                        raise ValueError('Secret screening blocked embedded payload; categories: '+','.join(sorted(found)))
+                        raise screening_error('embedded payload', original, found, lengths)
                     report['quarantined_files']+=1
                     report['missing_occurrences']+=1
                     attachments.append({'file_id':payload_id, 'name':name,'kind':kind,'category':payload_category,
@@ -171,11 +186,11 @@ def capture(records, destination, allowed_roots=(), memory_project=None, max_fil
                             if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
                                 raise ValueError('Source changed during capture; retry from a stable snapshot')
                             sha = h.hexdigest()
-                            found,scan=screen_bytes(part.read_bytes())
+                            found,scan=screen_bytes(part.read_bytes(), lengths=lengths)
                             if found:
                                 part.unlink()
                                 if secret_policy=='block':
-                                    raise ValueError('Secret screening blocked file; categories: '+','.join(sorted(found)))
+                                    raise screening_error('file', original, found, lengths)
                                 a.update(availability='unavailable')
                                 a['export_observation']['reason']='secret_detected'
                                 report['quarantined_files']+=1
