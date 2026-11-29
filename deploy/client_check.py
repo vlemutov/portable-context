@@ -2,12 +2,8 @@
 import base64
 import hashlib
 import json
-import secrets
-import time
 import uuid
-import webbrowser
-from http.server import BaseHTTPRequestHandler, HTTPServer
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import urlsplit
 
 from setup import read
 
@@ -20,60 +16,9 @@ CALLBACK = 'http://127.0.0.1:14881/callback'
 
 
 def authorize(origin, resource, write):
-    import httpx2
-    verifier = secrets.token_urlsafe(64)
-    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b'=').decode()
-    state = secrets.token_urlsafe(32)
-    code = None
-
-    class Handler(BaseHTTPRequestHandler):
-        def log_message(self, *args):
-            pass
-
-        def do_GET(self):
-            nonlocal code
-            path = urlsplit(self.path)
-            params = parse_qs(path.query)
-            valid = (self.headers.get('Host') == urlsplit(CALLBACK).netloc and path.path == '/callback'
-                     and params.get('state') == [state] and params.get('iss', [origin]) == [origin])
-            if not valid:
-                self.send_error(400)
-                return
-            code = params.get('code', [''])[0]
-            self.send_response(200)
-            self.send_header('Cache-Control', 'no-store')
-            self.send_header('Referrer-Policy', 'no-referrer')
-            self.end_headers()
-            self.wfile.write(b'Return to Portable Context.')
-
-    client_id = 'portable-context-desktop'
-    with httpx2.Client(timeout=30, follow_redirects=False) as client:
-        discovery = client.get(origin + '/.well-known/openid-configuration')
-        if discovery.status_code != 200:
-            raise ValueError('OAuth discovery failed (HTTP %s)' % discovery.status_code)
-        metadata = discovery.json()
-        if metadata.get('issuer') != origin or any(
-            urlsplit(metadata[k])[:2] != urlsplit(origin)[:2] for k in ('authorization_endpoint', 'token_endpoint')
-        ):
-            raise ValueError('Unexpected OAuth issuer or endpoint in discovery')
-        query = urlencode(dict(response_type='code', client_id=client_id, redirect_uri=CALLBACK,
-                               scope='openid memory:read' + (' memory:write' if write else ''),
-                               resource=resource, state=state, code_challenge=challenge, code_challenge_method='S256'))
-        with HTTPServer(('127.0.0.1', urlsplit(CALLBACK).port), Handler) as callback:
-            callback.timeout = 1
-            if not webbrowser.open(metadata['authorization_endpoint'] + '?' + query):
-                raise ValueError('Open the check from a desktop with a browser')
-            deadline = time.monotonic() + 300
-            while code is None and time.monotonic() < deadline:
-                callback.handle_request()
-        if not code:
-            raise ValueError('OAuth login expired or was declined')
-        token = client.post(metadata['token_endpoint'], data=dict(grant_type='authorization_code',
-                            code=code, redirect_uri=CALLBACK, client_id=client_id,
-                            code_verifier=verifier, resource=resource))
-        if token.status_code != 200:
-            raise ValueError('OAuth token exchange failed (HTTP %s)' % token.status_code)
-        return token.json()['access_token']
+    from portable_context.client_oauth import browser_login
+    scope = 'openid memory:read' + (' memory:write' if write else '')
+    return browser_login(origin, resource, scope, CALLBACK)['access_token']
 
 
 async def roundtrip(call, workspace):

@@ -120,7 +120,7 @@ Antigravity; MCP не даёт скрытый доступ к истории а�
   `capture_upload_status` → `upload_capture_chunks` → `finish_capture_upload`. Сохраняй run/upload IDs.
   Подробности и пределы — [client.md](client.md), фактические tool schemas и `src/portable_context/client.py`.
 - Крупный пакет или агент без надёжной передачи байтов: штатный CLI `send` через сохранённое
-  SSH/stdio-подключение к **той же** памяти. CLI пока не принимает HTTPS URL/OAuth-профиль.
+  HTTPS/OAuth-подключение к **той же** памяти (см. client.md). Проверь workspace_id перед отправкой.
 - Доступные host records: используй уже зарегистрированный source и stage/run либо append
   для выбранных записей; регистрация source может потребовать прав владельца. Не повышай права
   обычного OAuth-клиента только ради проверки чтения.

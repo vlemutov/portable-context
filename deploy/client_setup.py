@@ -10,7 +10,7 @@ def update_guide(path,version,python,profile,connection_verified=False):
     """Replace only our managed block; never discard the user's installation notes."""
     begin='<!-- portable-context-current:start -->';end='<!-- portable-context-current:end -->'
     repo=Path(__file__).resolve().parents[1]
-    connection=('SSH/stdio connection checked during this setup; profile is pinned to its workspace. '
+    connection=('Memory connection checked during this setup; profile is pinned to its workspace. '
                 'Recheck from the actual agent before using it.' if connection_verified else
                 'Local client prepared only; this run did not check a memory connection. '
                 'The profile path below is a destination, not proof that a profile exists or works.')
@@ -21,7 +21,7 @@ def update_guide(path,version,python,profile,connection_verified=False):
           'Reconnect MCP after server upgrade; read the installed skill and memory_status to verify the server version and workspace ID. '
           'The client version alone does not prove server migration. Do not create a replacement memory.\n\n'
           'For native HTTPS/OAuth use references/connection.md in the skill and browser consent; '
-          'this CLI sends captures over SSH/stdio only. client-https.json is not its connection profile.\n\n'
+          'For CLI delivery, connect with client-https.json or use the existing stdio configuration. See references/client.md.\n\n'
           'Choose a real first import, verify saved messages and file receipts, then read them back. '
           'Wiki enrichment is separate: references/review.md explains explicit evidence reviews. '
           'Report import counts, originals, S3 proof dates, backup_status and actual review coverage.\n\n'
@@ -40,7 +40,7 @@ def update_guide(path,version,python,profile,connection_verified=False):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--directory',type=Path,required=True,help='Private client directory outside the public checkout')
-    p.add_argument('--config',type=Path,help='Existing SSH/stdio MCP JSON configuration; verify the same memory (not client-https.json)')
+    p.add_argument('--config',type=Path,help='Existing client-https.json or stdio MCP configuration for the same memory')
     p.add_argument('--guide',type=Path,help='Existing private entry guide to refresh, preserving personal notes')
     args=p.parse_args()
     repo=Path(__file__).resolve().parents[1]

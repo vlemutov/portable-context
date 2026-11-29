@@ -97,7 +97,7 @@ class ResilienceTests(unittest.TestCase):
             workers[-1].start()
             return True
         workers = []
-        with (patch.object(client_check, 'CALLBACK', callback), patch.object(client_check.webbrowser, 'open', open_browser),
+        with (patch.object(client_check, 'CALLBACK', callback), patch('portable_context.client_oauth.webbrowser.open', open_browser),
               patch.object(httpx2, 'Client') as client_type):
             identity = client_type.return_value.__enter__.return_value
             identity.get.return_value = Mock(status_code=200, json=lambda:dict(issuer=origin,

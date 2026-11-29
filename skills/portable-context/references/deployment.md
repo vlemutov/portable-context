@@ -162,8 +162,8 @@ SQLite, оригиналы, вики и OAuth-данные живут на по�
 | Результат в PRIVATE_STATE | Назначение |
 |---|---|
 | installed.json | Серверный root, пакет и ID памяти |
-| https-installed.json, client-https.json | Endpoint, OAuth и проверки; это не универсальный конфиг любого приложения |
-| client-config.json | SSH/stdio для резервного доступа и CLI массовой отправки |
+| https-installed.json, client-https.json | Адрес и параметры OAuth для подключения CLI по HTTPS |
+| client-config.json | Альтернативное подключение CLI через SSH/stdio |
 | owner-enrollment.json | Receipt с путём к отдельному приватному файлу кода; код не передавать в чат |
 | recovery-kit-receipt.json | Путь к комплекту восстановления и проверка |
 | rotation-installed.json | Расписание продления сертификатов |

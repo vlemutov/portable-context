@@ -178,7 +178,7 @@ an empty project first. The client pins the workspace identity and resumes parti
    test memory; keep the same records for an idempotence check and use a new request ID for the second import.
 6. Use `list_files` to find occurrence IDs and transfer selected originals with `store_attachment`,
    or import a server-local capture via `import_file_capture`. For client-local packages use
-   capture-v2 or CLI SSH delivery from [references/client.md](references/client.md). Verify each receipt. Continue until
+   capture-v2 or resumable CLI delivery over HTTPS/OAuth or stdio from [references/client.md](references/client.md). Verify each receipt. Continue until
    all selected available attachments are stored; list missing/excluded files with reasons. A completed
    message job is not a completed file transfer. Do not describe reference-only files as uploaded.
 7. Report selected/inserted/revised/unchanged counts, project classification, available/stored/missing

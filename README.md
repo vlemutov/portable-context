@@ -41,7 +41,7 @@ private S3 bucket and bucket-scoped backup credentials. It separates a reviewed 
 plan from apply, keeps state on the owner's computer, and resumes failed server installation.
 On Cloud.ru, `install --https` adds a stateless Container Apps entrance with a provider HTTPS
 address and Pocket ID/OAuth; no purchased domain is needed. SQLite, originals, wiki and identity
-stay on the VM. SSH/stdio remains available for administration and bulk capture delivery.
+stay on the VM. The local capture client sends files and conversations over HTTPS with browser OAuth and resumes interrupted transfers. SSH/stdio is also available.
 Existing Linux servers use the installer without Terraform over SSH; automatic HTTPS setup is
 available for Cloud.ru, with an experimental [Timeweb adapter](docs/timeweb-install.md).
 Timeweb uses its REST API without client Terraform/Docker, waits for ordinary DNS/HTTPS,

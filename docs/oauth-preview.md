@@ -153,7 +153,7 @@ Cloud.ru container publication. See [release gates](release-1.0.md) for evidence
 Still validate the complete fresh-account onboarding, first selected capture/wiki flow through
 the intended client, browser recovery enrollment, and each additional client before claiming
 support. The [connection guide](../skills/portable-context/references/connection.md) records the
-current limits; the capture CLI remains SSH/stdio even when the agent's MCP uses HTTPS.
+current limits; the capture CLI supports HTTPS/OAuth and stdio (see the client reference in the skill).
 
 References checked 2026-11-10:
 - [MCP authorization](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
