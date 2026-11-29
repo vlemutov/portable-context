@@ -94,6 +94,23 @@ class SecretScreening(unittest.TestCase):
 
 
 class ClaudeCodeEvents(unittest.TestCase):
+    def test_command_permissions_keeps_tool_names_as_application_context(self):
+        for allowed_tools in ([], ['Read', 'Write']):
+            with self.subTest(allowed_tools=allowed_tools), tempfile.TemporaryDirectory() as tmp:
+                attachment = {'type': 'command_permissions', 'allowedTools': allowed_tools}
+                native = {'type': 'attachment', 'sessionId': 'session', 'uuid': MESSAGE_ID,
+                          'renderedRole': 'user', 'attachment': attachment}
+                log = Path(tmp) / 'session.jsonl'
+                log.write_text(json.dumps(native), encoding='utf-8')
+                (row,), report = convert([log], 'fixture')
+                self.assertEqual(report['warnings'], [])
+                self.assertEqual(report['classifications'], {'attachment_context': 1})
+                self.assertEqual(row['message_id'], MESSAGE_ID)
+                self.assertEqual(row['raw']['attachment'], attachment)
+                self.assertEqual((row['role'], view(row)['content_kind']), ('system', 'attachment_context'))
+                self.assertFalse(row.get('payloads'))
+                self.assertFalse(row.get('attachments'))
+
     def test_service_taxonomy_preserves_source_and_identity(self):
         flows = [{'event_id': 'sample', 'tool_name': 'Read', 'touched': ['a.txt']}]
         parents = [{'id': 'previous', 'type': 'session', 'via': 'example'}]

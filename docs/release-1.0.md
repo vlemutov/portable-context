@@ -3,6 +3,24 @@
 Stable release **1.0.0** uses the same version for the Python package, server and skill.
 The [changelog](../CHANGELOG.md) includes upgrade and recovery instructions.
 
+## Claude Code local capture acceptance for PR #6
+
+An independent Claude Code run on Windows prepared 3,607 records at commit `28acfc2`
+with `--secrets block` and the previous capture policy. The manifest reported zero
+redacted records. Both the literal mask and the Markdown password-file path survived
+in the original tool output and its embedded tool result.
+
+The package matched the unique source counts for `data-flow-records` (149),
+`data-flow-incomplete` (2), `derived-from` (2) and `hook_additional_context` (2).
+All had the system role. One additional attachment, `command_permissions`, appeared
+in the unknown-type report and prompted a follow-up to preserve its tool list as
+application context. The independent run ended after local package preparation.
+
+A maintainer repeated `prepare --secrets block` against the saved source snapshot with
+the follow-up applied. It produced 3,607 records with the same policy fingerprint, zero
+redactions and zero unknown-type warnings. The single `command_permissions` record kept
+its native ID and complete `allowedTools` list, with role `system` and kind `attachment_context`.
+
 <a id="https-capture-acceptance"></a>
 ## HTTPS capture acceptance for 1.0.2 — 2026-11-29
 

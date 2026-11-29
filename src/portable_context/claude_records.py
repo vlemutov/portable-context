@@ -9,7 +9,7 @@ ATTACHMENTS={'deferred_tools_delta','agent_listing_delta','mcp_instructions_delt
  'task_reminder','queued_command','compact_file_reference','file','total_tokens_reminder','edited_text_file',
  'environment','model','session_context','date','credential_org','remote_session_change','prompt_snapshot',
  'deferred_tools_record','auto_mode','silent_turn_reminder','pdf_reference','instructions','thinking_drop',
- 'read_truncation_notice','hook_additional_context'}
+ 'read_truncation_notice','hook_additional_context','command_permissions'}
 BULKY={'prompt_snapshot','deferred_tools_record'}
 
 
